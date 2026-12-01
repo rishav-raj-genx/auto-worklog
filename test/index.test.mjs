@@ -176,3 +176,64 @@ test("an unorganised record with no title and no prompts shows (no title)", () =
   const lines = startText(root, loadConfig(root), repo).split("\n");
   assert.equal(lines[1], `- (unorganised) 2026-12-01 ${hhmm(end)} · (no title) · demo`);
 });
+
+// Records which files and folders under `dir` index.mjs touches while `fn` runs.
+function watchReads(fn) {
+  const seen = [];
+  const origRead = fs.readFileSync;
+  const origList = fs.readdirSync;
+  fs.readFileSync = function (p, ...rest) {
+    seen.push(String(p));
+    return origRead.call(this, p, ...rest);
+  };
+  fs.readdirSync = function (p, ...rest) {
+    seen.push(String(p));
+    return origList.call(this, p, ...rest);
+  };
+  try {
+    return { result: fn(), seen };
+  } finally {
+    fs.readFileSync = origRead;
+    fs.readdirSync = origList;
+  }
+}
+
+test("unorganised records are read newest folder first and stop after 12 records", () => {
+  const root = tmp();
+  for (let d = 1; d <= 20; d++) {
+    const date = `2026-11-${String(d).padStart(2, "0")}`;
+    rawRec(root, "demo", date, `s${d}`, { title: `day ${d}`, end: `${date}T10:00:00.000Z`, repos: [{ name: "demo" }] });
+  }
+  // A corrupt, oversized record in the oldest folder must never be reached.
+  write(path.join(root, "demo", "raw", "2026-11-01", "huge.json"), "{" + "x".repeat(2 * 1024 * 1024));
+  const { result, seen } = watchReads(() => startText(root, loadConfig(root), repo));
+  const lines = result.split("\n");
+  assert.ok(lines.length <= 12);
+  assert.ok(lines[1].includes("day 20"), lines[1]);
+  const touched = seen.filter((p) => /[\\/]raw[\\/]2026-11-\d\d/.test(p));
+  const days = new Set(touched.map((p) => /2026-11-(\d\d)/.exec(p)[1]));
+  assert.equal(days.size, 12, `read ${days.size} folders: ${[...days].sort()}`);
+  assert.ok(!days.has("01") && !days.has("08"), [...days].sort().join(","));
+});
+
+test("unorganised scan looks at no more than the newest 14 date folders", () => {
+  const root = tmp();
+  rawRec(root, "demo", "2026-10-01", "old", { title: "ancient", end: "2026-10-01T10:00:00.000Z", repos: [{ name: "demo" }] });
+  for (let d = 1; d <= 20; d++) fs.mkdirSync(path.join(root, "demo", "raw", `2026-11-${String(d).padStart(2, "0")}`), { recursive: true });
+  const { result, seen } = watchReads(() => startText(root, loadConfig(root), repo));
+  assert.equal(result, "");
+  const days = new Set(seen.map((p) => /[\\/]raw[\\/](\d{4}-\d\d-\d\d)/.exec(p)?.[1]).filter(Boolean));
+  assert.equal(days.size, 14, [...days].sort().join(","));
+  assert.ok(!days.has("2026-10-01"));
+});
+
+test("every printed line is capped at 200 code points", () => {
+  const root = tmp();
+  write(path.join(root, "demo", "index.md"), `- 2026-11-01 · ${"가".repeat(400)} · demo\n`);
+  write(path.join(root, "demo", "2026-11-01.md"), `## Open at end of day\n- ${"😀".repeat(300)}\n- second\n`);
+  const lines = startText(root, loadConfig(root), repo).split("\n");
+  for (const l of lines) assert.ok(Array.from(l).length <= 200, `${Array.from(l).length}: ${l.slice(0, 40)}`);
+  assert.ok(lines.some((l) => l.startsWith("- 2026-11-01 · 가")));
+  assert.ok(lines.some((l) => l.startsWith("Open at end of 2026-11-01: 😀")));
+  assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(lines.join("\n")), "no lone surrogate");
+});

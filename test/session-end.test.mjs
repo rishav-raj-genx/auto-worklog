@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawnSync, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -94,6 +94,36 @@ test("session-end survives garbage stdin", () => {
   });
   assert.equal(r.status, 0);
   assert.ok(fs.existsSync(path.join(root, "errors.log")));
+});
+
+test("session-end exits 0 within about 2 s when stdin is never closed", async () => {
+  const root = tmp();
+  const t0 = Date.now();
+  const child = spawn(process.execPath, [script], {
+    env: { ...process.env, CLAUDE_WORKLOG_DIR: root },
+    stdio: ["pipe", "ignore", "ignore"],
+  });
+  // Never write to or end stdin.
+  const code = await new Promise((resolve) => {
+    const kill = setTimeout(() => {
+      child.kill();
+      resolve("timeout");
+    }, 5000);
+    child.on("exit", (c) => {
+      clearTimeout(kill);
+      resolve(c);
+    });
+  });
+  const ms = Date.now() - t0;
+  assert.equal(code, 0);
+  assert.ok(ms < 2500, `took ${ms} ms`);
+});
+
+test("session-end imports only node builtins statically", () => {
+  const src = fs.readFileSync(script, "utf8");
+  const statics = [...src.matchAll(/^import\s.*?from\s+"([^"]+)"/gm)].map((m) => m[1]);
+  assert.ok(statics.length > 0);
+  for (const s of statics) assert.match(s, /^node:/, s);
 });
 
 test("session-end records a session outside any repo that cd's into one", () => {
