@@ -24,6 +24,17 @@ test("slugProject normalises names", () => {
   assert.equal(slugProject("a.b_c-d"), "a.b_c-d");
 });
 
+test("slugProject never returns a dot name", () => {
+  for (const n of [".", "..", "...", "./..", "-.-", ". .", ".state"]) {
+    const s = slugProject(n);
+    assert.ok(!s.startsWith("."), `${n} -> ${s}`);
+    assert.ok(!/^\.+$/.test(s), `${n} -> ${s}`);
+  }
+  assert.equal(slugProject(".."), "default");
+  assert.equal(slugProject("."), "default");
+  assert.equal(slugProject(".github"), "github");
+});
+
 test("directory helpers nest under root/project", () => {
   assert.equal(projectDir("/r", "p"), path.join("/r", "p"));
   assert.equal(rawDir("/r", "p", "2026-11-30"), path.join("/r", "p", "raw", "2026-11-30"));

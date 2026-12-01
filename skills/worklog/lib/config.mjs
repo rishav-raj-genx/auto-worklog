@@ -23,6 +23,8 @@ export function saveConfig(root, cfg) {
   fs.renameSync(tmp, file);
 }
 
+// The mapping in config.json may be hand-edited, so it is slugged too.
 export function projectFor(cfg, repoId, repoName) {
-  return cfg.projects?.[repoId] ?? slugProject(repoName);
+  const mapped = cfg.projects?.[repoId];
+  return slugProject(typeof mapped === "string" && mapped.trim() ? mapped : repoName);
 }

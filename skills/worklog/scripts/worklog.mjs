@@ -79,7 +79,8 @@ function pending(root, args) {
       if (!day.isDirectory() || !DATE.test(day.name)) continue;
       for (const e of listDir(path.join(rawRoot, day.name))) {
         if (!e.isFile() || !e.name.endsWith(".json")) continue;
-        found.push({ project, date: day.name, file: path.join(rawRoot, day.name, e.name) });
+        const file = path.join(rawRoot, day.name, e.name).split(path.sep).join("/");
+        found.push({ project, date: day.name, file });
       }
     }
   }
@@ -96,7 +97,8 @@ function done(root, args) {
   const rawRoot = path.resolve(root, project, "raw");
   const prefix = normalizePath(rawRoot) + "/";
   const plan = files.map((f) => {
-    const abs = path.resolve(f);
+    // Accept either slash style on every platform; record paths never contain a backslash.
+    const abs = path.resolve(f.split("\\").join("/"));
     const norm = normalizePath(abs);
     const rel = norm.startsWith(prefix) ? norm.slice(prefix.length).split("/") : null;
     if (!rel || rel.length !== 2 || !DATE.test(rel[0])) {

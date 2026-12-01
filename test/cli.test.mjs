@@ -57,9 +57,39 @@ test("pending --all lists raw files oldest first, skipping .done", () => {
   const r = run(root, ["pending", "--all"]);
   assert.equal(r.status, 0);
   assert.deepEqual(r.json, [
-    { project: "q", date: "2026-11-01", file: a },
-    { project: "p", date: "2026-11-02", file: b },
+    { project: "q", date: "2026-11-01", file: fwd(a) },
+    { project: "p", date: "2026-11-02", file: fwd(b) },
   ]);
+});
+
+const fwd = (p) => p.split(path.sep).join("/");
+const back = (p) => p.split("/").join("\\");
+
+test("pending prints file paths with forward slashes", () => {
+  const root = tmpDir();
+  putRaw(root, "p", "2026-11-02", "b");
+  const r = run(root, ["pending", "--project", "p"]);
+  assert.equal(r.json.length, 1);
+  assert.ok(!r.json[0].file.includes("\\"), r.json[0].file);
+  assert.ok(r.json[0].file.endsWith("/p/raw/2026-11-02/b.json"), r.json[0].file);
+});
+
+test("done accepts paths with forward or back slashes", () => {
+  const root = tmpDir();
+  const a = putRaw(root, "p", "2026-11-01", "a");
+  const b = putRaw(root, "p", "2026-11-02", "b");
+  const r = run(root, ["done", "p", fwd(a), back(fwd(b))]);
+  assert.equal(r.status, 0, r.stdout);
+  assert.deepEqual(r.json, { moved: 2 });
+  assert.ok(fs.existsSync(path.join(root, "p", "raw", ".done", "2026-11-01", "a.json")));
+  assert.ok(fs.existsSync(path.join(root, "p", "raw", ".done", "2026-11-02", "b.json")));
+});
+
+test("done accepts the paths pending printed", () => {
+  const root = tmpDir();
+  putRaw(root, "p", "2026-11-01", "a");
+  const files = run(root, ["pending", "--project", "p"]).json.map((e) => e.file);
+  assert.deepEqual(run(root, ["done", "p", ...files]).json, { moved: 1 });
 });
 
 test("pending --project filters to one project", () => {
@@ -67,7 +97,7 @@ test("pending --project filters to one project", () => {
   putRaw(root, "q", "2026-11-01", "a");
   const b = putRaw(root, "p", "2026-11-02", "b");
   const r = run(root, ["pending", "--project", "p"]);
-  assert.deepEqual(r.json, [{ project: "p", date: "2026-11-02", file: b }]);
+  assert.deepEqual(r.json, [{ project: "p", date: "2026-11-02", file: fwd(b) }]);
 });
 
 test("pending without repo or flag exits 1", () => {

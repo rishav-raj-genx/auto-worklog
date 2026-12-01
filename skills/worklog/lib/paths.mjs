@@ -14,10 +14,12 @@ export const projectDir = (root, project) => path.join(root, project);
 export const rawDir = (root, project, date) => path.join(root, project, "raw", date);
 export const doneDir = (root, project) => path.join(root, project, "raw", ".done");
 
+// A safe folder name: lower-case [a-z0-9._-], never starting or ending with a dot or
+// dash, so never ".", ".." or a hidden folder. Falls back to "default".
 export function slugProject(name) {
   const slug = String(name ?? "")
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^[-.]+|[-.]+$/g, "");
   return slug || "default";
 }

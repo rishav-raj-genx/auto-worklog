@@ -123,6 +123,18 @@ test("since at the last entry gives nothing new, and untimestamped pr-links befo
   assert.deepEqual(p.prLinks, []);
 });
 
+test("a token cut by the 200 code point cap is still redacted", async () => {
+  const token = "ghp_" + "aB3".repeat(12);
+  // The token starts at code point 182 and would be cut to "ghp_aB3aB3aB3aB3a" by the cap.
+  const { dir, file } = tmpFile([humanLine("x".repeat(181) + " " + token)]);
+  try {
+    const p = await parseTranscript(file, { capturePrompts: true });
+    assert.equal(p.prompts[0], "x".repeat(181) + " [redacted]");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("an unparseable since is ignored", async () => {
   const p = await parseTranscript(fixture, { capturePrompts: true, since: "not a date" });
   assert.equal(p.start, "2026-12-01T09:00:00.000Z");

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import readline from "node:readline";
+import { redact } from "./redact.mjs";
 
 const MAX_PROMPTS = 30;
 const MAX_PROMPT_CHARS = 200;
@@ -18,7 +19,9 @@ function promptText(content) {
   return "";
 }
 
-// First non-empty line, capped by code points; "" when the prompt should be skipped.
+// First non-empty line, token-shaped strings redacted, then capped by code points;
+// "" when the prompt should be skipped. Redacting before the cap means a token cut
+// by the cap cannot leak a fragment.
 function summarisePrompt(content) {
   const line = promptText(content)
     .split(/\r?\n/)
@@ -26,8 +29,9 @@ function summarisePrompt(content) {
     .find((l) => l !== "");
   if (!line) return "";
   if (SKIP_PREFIXES.some((p) => line.startsWith(p))) return "";
-  const chars = Array.from(line);
-  return chars.length > MAX_PROMPT_CHARS ? chars.slice(0, MAX_PROMPT_CHARS).join("") : line;
+  const head = Array.from(line).slice(0, MAX_PROMPT_CHARS * 5).join("");
+  const chars = Array.from(redact(head));
+  return chars.length > MAX_PROMPT_CHARS ? chars.slice(0, MAX_PROMPT_CHARS).join("") : chars.join("");
 }
 
 // `since` (ISO timestamp, optional): ignore entries timestamped at or before it. An entry

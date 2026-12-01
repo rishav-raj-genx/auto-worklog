@@ -3,6 +3,7 @@ import path from "node:path";
 import { findRepoRoot, repoInfo, commitsBetween, normalizePath } from "./repo.mjs";
 import { projectFor } from "./config.mjs";
 import { rawDir, localDate } from "./paths.mjs";
+import { redact } from "./redact.mjs";
 
 const KINDS = [
   ["pr-create", /\bgh\s+pr\s+create\b/],
@@ -125,10 +126,10 @@ export function buildRecords(parsed, sessionId, cfg, nowIso, opts = {}) {
         v: 1,
         project,
         sessionId,
-        title: capturePrompts ? (parsed.title ?? "") : "",
+        title: capturePrompts ? redact(parsed.title ?? "") : "",
         start: parsed.start ?? null,
         end: parsed.end ?? null,
-        prompts: capturePrompts ? (parsed.prompts ?? []) : [],
+        prompts: capturePrompts ? (parsed.prompts ?? []).map(redact) : [],
         repos: [],
       });
     }

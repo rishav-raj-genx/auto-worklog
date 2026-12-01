@@ -11,6 +11,7 @@ import {
   writeRecords,
   hasWork,
 } from "../skills/worklog/lib/record.mjs";
+import { redact } from "../skills/worklog/lib/redact.mjs";
 import { normalizePath } from "../skills/worklog/lib/repo.mjs";
 
 function tmp() {
@@ -200,4 +201,63 @@ test("hasWork is false for a record with no prompts, files, commits or milestone
   assert.equal(hasWork([{ ...empty, prompts: ["x"] }]), true);
   assert.equal(hasWork([{ prompts: [], repos: [{ files: [], commits: [{ hash: "a" }], milestones: [] }] }]), true);
   assert.equal(hasWork([{ prompts: [], repos: [{ files: [], commits: [], milestones: [{ kind: "push" }] }] }]), true);
+});
+
+// Fake secrets are built at run time so no token-shaped literal sits in the repo.
+const fake = {
+  ghp: "ghp_" + "aB3".repeat(12),
+  gho: "gho_" + "Zx9".repeat(12),
+  ghs: "ghs_" + "Qw7".repeat(12),
+  pat: "github_pat_" + "11AB".repeat(6) + "_" + "cd34".repeat(14),
+  sk: "sk-" + "proj-" + "Ab1".repeat(16),
+  akia: "AKIA" + "ABCD2345EFGH6789",
+  slack: "xoxb-" + "1234567890-" + "abcDEF123456",
+  bearer: "Bearer " + "eyJhbGciOi.payload.sig",
+  hex: "0123456789abcdef".repeat(2),
+  b64: "QUJD" + "ZGVm".repeat(6) + "MTIz" + "Xy9=",
+};
+
+test("redact replaces token-shaped strings", () => {
+  for (const [kind, secret] of Object.entries(fake)) {
+    const out = redact(`use ${secret} now`);
+    assert.ok(!out.includes(secret.replace(/^Bearer /, "")), `${kind}: ${out}`);
+    assert.match(out, /\[redacted\]/, kind);
+    assert.ok(out.startsWith("use ") && out.endsWith(" now"), `${kind}: ${out}`);
+  }
+  assert.equal(redact(`token ${fake.ghp}`), "token [redacted]");
+  assert.equal(redact(`curl -H "Authorization: ${fake.bearer}"`), 'curl -H "Authorization: Bearer [redacted]"');
+});
+
+test("redact leaves ordinary prompt text alone", () => {
+  for (const s of [
+    "로그인 버그를 고쳐줘",
+    "fix the flaky cart test in shop-web",
+    "look at C:/Users/someone/Desktop/PersonalProject/claude-worklog/skills/worklog/lib/index.mjs",
+    "rename my-very-long-kebab-case-project-name-for-2026",
+    "commit abc1234 broke the build",
+    "ask the skeptic about sk-learn",
+  ]) {
+    assert.equal(redact(s), s);
+  }
+});
+
+test("buildRecords redacts the stored title and prompts", () => {
+  const a = makeRepo();
+  const parsed = {
+    title: `Rotate ${fake.ghp}`,
+    start: "2026-12-01T09:00:00.000Z",
+    end: "2026-12-01T10:00:00.000Z",
+    cwd: a,
+    prompts: [`set AWS key ${fake.akia}`, "plain prompt"],
+    editedFiles: [],
+    bashCommands: [],
+    prLinks: [],
+  };
+  const [rec] = buildRecords(parsed, "s", { version: 1, capturePrompts: true, projects: {} }, "x");
+  assert.equal(rec.title, "Rotate [redacted]");
+  assert.deepEqual(rec.prompts, ["set AWS key [redacted]", "plain prompt"]);
+  const root = tmp();
+  const [file] = writeRecords(root, [rec], "2026-12-01");
+  const text = fs.readFileSync(file, "utf8");
+  assert.ok(!text.includes(fake.ghp) && !text.includes(fake.akia));
 });
