@@ -43,7 +43,8 @@ test("hooks.json registers SessionStart and SessionEnd with one plugin-root comm
 
 test("plugin.json has name, description and license", () => {
   const p = readJson(".claude-plugin/plugin.json");
-  assert.equal(p.name, "claude-worklog");
+  assert.equal(p.name, "auto-worklog");
+  assert.equal(p.homepage, "https://github.com/seuthootDev/auto-worklog");
   assert.match(p.description, /Nothing leaves your machine\.$/);
   assert.equal(p.license, "MIT");
   for (const k of ["worklog", "work log", "daily log", "documentation", "memory"]) {
@@ -53,9 +54,9 @@ test("plugin.json has name, description and license", () => {
 
 test("marketplace.json lists the plugin from the repo root", () => {
   const m = readJson(".claude-plugin/marketplace.json");
-  assert.equal(m.name, "claude-worklog");
+  assert.equal(m.name, "auto-worklog");
   assert.equal(m.plugins.length, 1);
-  assert.equal(m.plugins[0].name, "claude-worklog");
+  assert.equal(m.plugins[0].name, "auto-worklog");
   assert.equal(m.plugins[0].source, "./");
 });
 
