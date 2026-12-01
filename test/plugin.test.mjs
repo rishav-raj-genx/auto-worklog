@@ -45,11 +45,39 @@ test("plugin.json has name, description and license", () => {
   const p = readJson(".claude-plugin/plugin.json");
   assert.equal(p.name, "auto-worklog");
   assert.equal(p.homepage, "https://github.com/seuthootDev/auto-worklog");
-  assert.match(p.description, /Nothing leaves your machine\.$/);
+  assert.match(p.description, /^Reads each session's transcript when it ends/);
+  assert.match(p.description, /~\/\.claude-worklog/);
+  assert.match(p.description, /Nothing leaves your machine except what Claude reads into the conversation\.$/);
   assert.equal(p.license, "MIT");
   for (const k of ["worklog", "work log", "daily log", "documentation", "memory"]) {
     assert.ok(p.keywords.includes(k), k);
   }
+});
+
+test("package.json, marketplace.json and the README agree with plugin.json", () => {
+  const p = readJson(".claude-plugin/plugin.json");
+  const m = readJson(".claude-plugin/marketplace.json");
+  const pkg = readJson("package.json");
+  assert.equal(pkg.name, p.name);
+  assert.equal(pkg.version, p.version);
+  assert.match(m.plugins[0].description, /transcript/);
+  const readme = readText("README.md");
+  assert.ok(readme.startsWith(`# ${p.name}\n`));
+  assert.ok(readme.includes(`/plugin marketplace add seuthootDev/${p.name}\n`));
+  assert.ok(readme.includes(`/plugin install ${p.name}@${m.name}\n`));
+  assert.ok(readme.includes(`/plugin uninstall ${p.name}@${m.name}\n`));
+  assert.match(readme, /reads the session transcript/i);
+  assert.match(readme, /only affects records written after you set it/);
+  assert.match(readme, /outside a git repo[^.]*all projects/);
+});
+
+test("SKILL.md 'Never' rule limits reading the log to work-log requests and listed tasks", () => {
+  const skill = readText("skills/worklog/SKILL.md");
+  assert.ok(
+    skill.includes(
+      "- Never organise or read the log for a request that is neither about the work log nor related to a listed task.",
+    ),
+  );
 });
 
 test("marketplace.json lists the plugin from the repo root", () => {

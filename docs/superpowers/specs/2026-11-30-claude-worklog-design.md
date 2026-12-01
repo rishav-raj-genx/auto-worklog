@@ -51,7 +51,7 @@ The wider goal is visibility: a useful, searchable Claude Code plugin by an indi
   - Files must be under 256 KiB each.
 - **Platforms:** Windows, macOS and Linux. The owner develops on Windows, and their other Claude Code tools (claude-gh-guard, claude-tab-label) already handle Windows paths.
 - **Runtime:** Node ≥ 18, zero runtime dependencies. This matches the owner's other tools.
-- **Submission account:** the owner's Max plan is a company account, so they will submit from a personal paid account later. Nothing in the build depends on this.
+- **Submission:** from the owner's personal paid account.
 
 ## Approaches considered
 

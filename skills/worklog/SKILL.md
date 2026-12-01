@@ -68,5 +68,5 @@ When the user says "put repo X in project Y", run `assign <repo path or id> <pro
 
 ## 6. Never
 
-- Never organise or read the log for a request unrelated to the listed tasks. Ignore the index and do the request.
+- Never organise or read the log for a request that is neither about the work log nor related to a listed task. Ignore the index and do the request.
 - Never send log content anywhere: no web requests, issues, PRs, commits or messages carrying it. It stays in local files and this conversation.

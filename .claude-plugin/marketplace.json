@@ -6,7 +6,7 @@
     {
       "name": "auto-worklog",
       "source": "./",
-      "description": "Automatic local work log for Claude Code: records each session and shows recent work for the current project at session start."
+      "description": "Automatic local work log for Claude Code: reads each session's transcript when it ends, keeps a local record, and shows recent work for the current project at session start."
     }
   ]
 }
