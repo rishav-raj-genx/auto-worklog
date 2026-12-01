@@ -112,6 +112,15 @@ function openLine(dir) {
   return `Open at end of ${newest.slice(0, -3)}: ${picked.join("; ")}`;
 }
 
+// Drops any guidance line, keeps at most 11 content lines, guidance is always last.
+export function clampLines(lines) {
+  return lines
+    .filter((l) => l !== GUIDANCE)
+    .slice(0, MAX_LINES - 1)
+    .concat(GUIDANCE)
+    .join("\n");
+}
+
 export function startText(root, cfg, repo) {
   const project = projectFor(cfg, repo.id, repo.name);
   const dir = projectDir(root, project);
@@ -120,10 +129,9 @@ export function startText(root, cfg, repo) {
   const open = openLine(dir);
   if (!idx.length && !raws.length && !open) return "";
 
-  const lines = [`[worklog] Recent work in project "${project}" (* = this repo):`, ...idx];
+  const lines = [`[worklog] Recent work in project "${one(project)}" (* = this repo):`, ...idx];
   const room = Math.max(0, MAX_LINES - lines.length - 3);
   for (const r of raws.slice(0, room)) lines.push(rawLine(r));
   if (open) lines.push(open);
-  lines.push(GUIDANCE);
-  return lines.join("\n");
+  return clampLines(lines);
 }

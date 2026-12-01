@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { startText, GUIDANCE } from "../skills/worklog/lib/index.mjs";
+import { startText, clampLines, GUIDANCE } from "../skills/worklog/lib/index.mjs";
 import { loadConfig } from "../skills/worklog/lib/config.mjs";
 import { localDate } from "../skills/worklog/lib/paths.mjs";
 
@@ -156,4 +156,15 @@ test("a malformed record is skipped over, not fatal", () => {
   assert.ok(text.includes("- 2026-11-01 · t · demo*"));
   assert.ok(text.includes("bad1") && text.includes("bad2"));
   assert.ok(text.includes("· ok"));
+});
+
+test("clampLines yields exactly 12 lines with guidance last", () => {
+  const many = Array.from({ length: 20 }, (_, i) => `- l${i}`);
+  many.splice(3, 0, GUIDANCE);
+  const lines = clampLines(many).split("\n");
+  assert.equal(lines.length, 12);
+  assert.equal(lines[0], "- l0");
+  assert.equal(lines[10], "- l10");
+  assert.equal(lines[11], GUIDANCE);
+  assert.equal(lines.filter((l) => l === GUIDANCE).length, 1);
 });
