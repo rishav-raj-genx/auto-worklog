@@ -1,0 +1,11 @@
+{
+  "name": "claude-worklog",
+  "version": "0.1.0",
+  "description": "Automatically records each Claude Code session (first line of your prompts, edited files, commits, PR commands) to local files under ~/.claude-worklog, and shows a short index of recent work for the current project at session start. Nothing leaves your machine.",
+  "author": { "name": "seuthootDev" },
+  "homepage": "https://github.com/seuthootDev/claude-worklog",
+  "repository": "https://github.com/seuthootDev/claude-worklog",
+  "license": "MIT",
+  "network": { "hosts": [] },
+  "keywords": ["worklog", "work log", "daily log", "documentation", "memory", "claude-code"]
+}
