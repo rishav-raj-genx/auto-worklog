@@ -153,7 +153,12 @@ export function startText(root, cfg, repo) {
   const open = openLine(dir);
   if (!idx.length && !raws.length && !open) return "";
 
-  const lines = [`[worklog] Recent work in project "${one(project)}" (* = this repo):`, ...idx];
+  // The folder path lets Claude open <date>.md with a plain file read, without running the helper.
+  const lines = [
+    `[worklog] Recent work in project "${one(project)}" (* = this repo):`,
+    `Log folder: ${one(dir.replace(/\\/g, "/"))} (details for a task are in <date>.md there)`,
+    ...idx
+  ];
   const room = Math.max(0, MAX_LINES - lines.length - 3);
   for (const r of raws.slice(0, room)) lines.push(rawLine(r));
   if (open) lines.push(open);

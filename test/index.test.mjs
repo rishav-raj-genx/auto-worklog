@@ -53,7 +53,9 @@ test("index plus raw records stays within 12 lines and marks the repo", () => {
   const lines = text.split("\n");
   assert.ok(lines.length <= 12, text);
   assert.equal(lines[0], '[worklog] Recent work in project "demo" (* = this repo):');
-  assert.equal(lines[1], "- 2026-11-10 · task 10 · demo*, other");
+  assert.match(lines[1], /^Log folder: \S*\/demo \(details for a task are in <date>\.md there\)$/);
+  assert.ok(!lines[1].includes("\\"), "forward slashes only");
+  assert.equal(lines[2], "- 2026-11-10 · task 10 · demo*, other");
   assert.equal(lines.filter((l) => l.startsWith("- 2026-11")).length, 6);
   assert.equal(lines[lines.length - 1], GUIDANCE);
   assert.ok(lines.some((l) => l.includes("(unorganised)")));
@@ -67,14 +69,14 @@ test("raw records alone are unorganised, newest first, with local time", () => {
   rawRec(root, "demo", "2026-12-01", "a", { title: "", prompts: ["first prompt"], start: end, end, repos: [{ name: "demo" }] });
   rawRec(root, "demo", "2026-11-30", "b", { title: "older", end: "2026-11-30T10:00:00.000Z", repos: [{ name: "demo" }] });
   const lines = startText(root, loadConfig(root), repo).split("\n");
-  assert.equal(lines[1], `- (unorganised) 2026-12-01 ${hhmm(end)} · first prompt · demo`);
-  assert.match(lines[2], /^- \(unorganised\) 2026-11-30 \d\d:\d\d · older · demo$/);
+  assert.equal(lines[2], `- (unorganised) 2026-12-01 ${hhmm(end)} · first prompt · demo`);
+  assert.match(lines[3], /^- \(unorganised\) 2026-11-30 \d\d:\d\d · older · demo$/);
 });
 
 test("long titles are cut to 80 chars", () => {
   const root = tmp();
   rawRec(root, "demo", "2026-12-01", "a", { title: "x".repeat(200), end: "2026-12-01T10:00:00.000Z", repos: [{ name: "demo" }] });
-  const line = startText(root, loadConfig(root), repo).split("\n")[1];
+  const line = startText(root, loadConfig(root), repo).split("\n")[2];
   assert.ok(line.includes(" · " + "x".repeat(80) + " · "));
 });
 
@@ -174,7 +176,7 @@ test("an unorganised record with no title and no prompts shows (no title)", () =
   const end = "2026-12-01T10:15:00.000Z";
   rawRec(root, "demo", "2026-12-01", "z", { title: "", prompts: [], start: end, end, repos: [{ name: "demo" }] });
   const lines = startText(root, loadConfig(root), repo).split("\n");
-  assert.equal(lines[1], `- (unorganised) 2026-12-01 ${hhmm(end)} · (no title) · demo`);
+  assert.equal(lines[2], `- (unorganised) 2026-12-01 ${hhmm(end)} · (no title) · demo`);
 });
 
 // Records which files and folders under `dir` index.mjs touches while `fn` runs.
@@ -209,7 +211,7 @@ test("unorganised records are read newest folder first and stop after 12 records
   const { result, seen } = watchReads(() => startText(root, loadConfig(root), repo));
   const lines = result.split("\n");
   assert.ok(lines.length <= 12);
-  assert.ok(lines[1].includes("day 20"), lines[1]);
+  assert.ok(lines[2].includes("day 20"), lines[2]);
   const touched = seen.filter((p) => /[\\/]raw[\\/]2026-11-\d\d/.test(p));
   const days = new Set(touched.map((p) => /2026-11-(\d\d)/.exec(p)[1]));
   assert.equal(days.size, 12, `read ${days.size} folders: ${[...days].sort()}`);

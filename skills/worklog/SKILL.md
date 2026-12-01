@@ -11,7 +11,7 @@ Run the helper as `node "<skill-dir>/scripts/worklog.mjs" <cmd>`. `<skill-dir>` 
 
 ## 1. Where things are
 
-Run `where`. It returns `{root, project, repo}`; `project` is null outside a git repo.
+The session-start index names the project's folder on its `Log folder:` line. Use that path directly with your file-reading tools; reading the log needs no helper command. Only when there is no index (for example outside a git repo, or for another project) run `where`: it returns `{root, project, repo}`, and `project` is null outside a git repo.
 
 - `<root>/<project>/index.md`: one line per task, newest first.
 - `<root>/<project>/<YYYY-MM-DD>.md`: the organised log for that day.
@@ -19,9 +19,9 @@ Run `where`. It returns `{root, project, repo}`; `project` is null outside a git
 
 ## 2. Reading a relevant task
 
-1. Find the task's line in `index.md` (or in the session-start index) and take its date. An `(unorganised)` line is a raw record that has no log yet.
-2. Run `pending --project <project>`. If entries have that `date`, organise those entries first (section 3), and no other dates.
-3. Open only `<date>.md` and read only the `## <task title>` section that matches. Do not read other days or other sections.
+1. Find the task's line in the session-start index (or in `index.md`) and take its date.
+2. If it is an organised task, read `<Log folder>/<date>.md` with your file-reading tool and use only the `## <task title>` section that matches. Do not read other days or other sections. This is the common case and needs no helper command.
+3. If it is an `(unorganised)` line, that day has no log yet. Read its raw records in `<Log folder>/raw/<date>/` directly to answer. If you can run the helper, organise that day first (section 3, that date only) so the next read is a log.
 
 ## 3. Organising
 
