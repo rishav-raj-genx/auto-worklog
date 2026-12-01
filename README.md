@@ -9,13 +9,28 @@ A Claude Code plugin that documents your work automatically. When a session ends
 
    ```
    [worklog] Recent work in project "shop" (* = this repo):
-   - 2026-11-30 · Checkout retry on payment timeout · shop-api, shop-web
+   Log folder: ~/.claude-worklog/shop (details for a task are in <date>.md there)
+   - 2026-11-30 · Checkout retry on payment timeout · shop-api*, shop-web
    - (unorganised) 2026-12-01 09:14 · fix the flaky cart test · shop-web
    Open at end of 2026-11-30: PR #43 waiting for review
    If the user's request continues or resembles one of these tasks, read the matching section with the worklog skill before starting. Otherwise ignore this.
    ```
 
 3. **Organise (lazy).** Claude turns raw records into the daily log only when you ask (`/worklog`, "write today's log") or when a related task's log has to be read. Unrelated requests are never delayed.
+
+## Does it help? (eval results)
+
+The [`evals/`](evals/README.md) suite runs the same requests with and without the plugin. It uses `claude plugin eval`, with 3 runs per case. Every case starts from a small repo whose only commit says "refund: change rounding" and a one-day work log for it. The plugin's score is the share of graders passed: exact answers, LLM-judged answers, and tool-call checks.
+
+| Case | With auto-worklog | Without | Turns (avg) |
+|---|---|---|---|
+| "What was left to do yesterday?" | 1.00 (3/3 correct) | 0.22 (0/3 correct) | 3.0 vs 6.3 |
+| "Why did I switch to banker's rounding?" | 1.00 (3/3 give the recorded reason) | 0.33 (0/3) | 6.3 vs 5.3 |
+| Unrelated task (edit the README) | 1.00, log never opened | 1.00 | 5.0 vs 6.3 |
+
+Without the plugin, Claude could only guess from the code. With it, it named yesterday's open items in half the turns. It also gave the reason recorded in the log, and said where it came from. On unrelated work it neither read the log nor used the skill.
+
+This is a small, controlled suite, so treat it as a sanity check, not a benchmark. Run it yourself with `claude plugin eval . --scaffold --trust-plugin --allow-tools Edit Write`.
 
 ## Install
 
