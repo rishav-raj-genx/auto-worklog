@@ -44,7 +44,7 @@ test("caps a 300-char Korean prompt at 200 code points", async () => {
     assert.equal(p.prompts.length, 1);
     assert.equal(Array.from(p.prompts[0]).length, 200);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -56,7 +56,7 @@ test("capping never leaves a lone surrogate", async () => {
     assert.equal(Array.from(out).length, 200);
     assert.ok(!/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(out));
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -69,7 +69,7 @@ test("keeps only the first 30 prompts", async () => {
     assert.equal(p.prompts[0], "prompt 0");
     assert.equal(p.prompts[29], "prompt 29");
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -84,7 +84,7 @@ test("skips pasted_content, command and empty-first-line prompts", async () => {
     const p = await parseTranscript(file, { capturePrompts: true });
     assert.deepEqual(p.prompts, ["real one"]);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -97,7 +97,7 @@ test("empty transcript gives empty defaults", async () => {
       prompts: [], editedFiles: [], bashCommands: [], prLinks: [],
     });
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -131,7 +131,7 @@ test("a token cut by the 200 code point cap is still redacted", async () => {
     const p = await parseTranscript(file, { capturePrompts: true });
     assert.equal(p.prompts[0], "x".repeat(181) + " [redacted]");
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
 
@@ -164,6 +164,6 @@ test("parses a synthetic 50 MB transcript in under 2000 ms", { timeout: 20000 },
     assert.ok(ms < 2000, `parse took ${ms.toFixed(0)} ms`);
     assert.deepEqual(p.editedFiles, ["/work/demo/a.js"]);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
