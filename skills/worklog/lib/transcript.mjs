@@ -30,7 +30,12 @@ function summarisePrompt(content) {
   return chars.length > MAX_PROMPT_CHARS ? chars.slice(0, MAX_PROMPT_CHARS).join("") : line;
 }
 
-export async function parseTranscript(path, { capturePrompts = true } = {}) {
+// `since` (ISO timestamp, optional): ignore entries timestamped at or before it. An entry
+// without a timestamp counts only once a timestamped entry after `since` has been seen.
+// The latest ai-title and the first cwd are taken from the whole transcript.
+export async function parseTranscript(path, { capturePrompts = true, since = "" } = {}) {
+  const sinceMs = since ? Date.parse(since) : NaN;
+  let fresh = Number.isNaN(sinceMs);
   const out = {
     title: "",
     start: "",
@@ -56,16 +61,23 @@ export async function parseTranscript(path, { capturePrompts = true } = {}) {
       }
       if (!rec || typeof rec !== "object") continue;
 
-      if (typeof rec.timestamp === "string") {
+      if (!out.cwd && typeof rec.cwd === "string") out.cwd = rec.cwd;
+      if (rec.type === "ai-title") {
+        if (typeof rec.aiTitle === "string") out.title = rec.aiTitle;
+        continue;
+      }
+
+      const t = typeof rec.timestamp === "string" ? Date.parse(rec.timestamp) : NaN;
+      if (Number.isNaN(t)) {
+        if (!fresh) continue;
+      } else {
+        if (!Number.isNaN(sinceMs) && t <= sinceMs) continue;
+        fresh = true;
         if (!out.start) out.start = rec.timestamp;
         out.end = rec.timestamp;
       }
-      if (!out.cwd && typeof rec.cwd === "string") out.cwd = rec.cwd;
 
       switch (rec.type) {
-        case "ai-title":
-          if (typeof rec.aiTitle === "string") out.title = rec.aiTitle;
-          break;
         case "pr-link":
           out.prLinks.push({ number: rec.prNumber, url: rec.prUrl, repo: rec.prRepository });
           break;

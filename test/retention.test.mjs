@@ -30,6 +30,18 @@ test("prune deletes old .done files and keeps everything else", () => {
   assert.equal(fs.existsSync(oldLog), true);
 });
 
+test("prune deletes session state files older than 30 days", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "worklog-"));
+  const now = new Date();
+  const oldState = path.join(root, ".state", "old.json");
+  const newState = path.join(root, ".state", "new.json");
+  put(oldState, 31, now);
+  put(newState, 1, now);
+  assert.equal(prune(root, now), 1);
+  assert.equal(fs.existsSync(oldState), false);
+  assert.equal(fs.existsSync(newState), true);
+});
+
 test("prune tolerates a missing root", () => {
   assert.equal(prune(path.join(os.tmpdir(), "worklog-does-not-exist-xyz")), 0);
 });

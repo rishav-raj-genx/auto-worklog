@@ -141,12 +141,22 @@ export function recordDate(parsed, nowIso) {
   return localDate(new Date(parsed.end || nowIso));
 }
 
-export function writeRecords(root, records, dateStr) {
+// True when any record holds a prompt, an edited file, a commit or a milestone.
+export function hasWork(records) {
+  return records.some(
+    (r) =>
+      r.prompts?.length > 0 ||
+      r.repos?.some((e) => e.files?.length > 0 || e.commits?.length > 0 || e.milestones?.length > 0),
+  );
+}
+
+// `part` names a later segment of a resumed session: <sessionId>-<part>.json.
+export function writeRecords(root, records, dateStr, { part = "" } = {}) {
   const written = [];
   for (const rec of records) {
     const dir = rawDir(root, rec.project, dateStr);
     fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, `${rec.sessionId}.json`);
+    const file = path.join(dir, part ? `${rec.sessionId}-${part}.json` : `${rec.sessionId}.json`);
     fs.writeFileSync(file, JSON.stringify(rec, null, 2) + "\n");
     written.push(file);
   }

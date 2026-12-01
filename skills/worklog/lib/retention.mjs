@@ -27,7 +27,8 @@ function sweep(dir, cutoff) {
   return deleted;
 }
 
-// Deletes organised raw records (<root>/<project>/raw/.done/**) older than 30 days.
+// Deletes organised raw records (<root>/<project>/raw/.done/**) and session state
+// files (<root>/.state/*) older than 30 days.
 export function prune(root, now = new Date()) {
   const cutoff = now.getTime() - MAX_AGE_MS;
   let projects;
@@ -38,7 +39,9 @@ export function prune(root, now = new Date()) {
   }
   let deleted = 0;
   for (const p of projects) {
-    if (p.isDirectory()) deleted += sweep(path.join(root, p.name, "raw", ".done"), cutoff);
+    if (!p.isDirectory()) continue;
+    if (p.name === ".state") deleted += sweep(path.join(root, p.name), cutoff);
+    else deleted += sweep(path.join(root, p.name, "raw", ".done"), cutoff);
   }
   return deleted;
 }

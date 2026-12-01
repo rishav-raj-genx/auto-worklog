@@ -9,6 +9,7 @@ import {
   milestones,
   buildRecords,
   writeRecords,
+  hasWork,
 } from "../skills/worklog/lib/record.mjs";
 import { normalizePath } from "../skills/worklog/lib/repo.mjs";
 
@@ -183,4 +184,20 @@ test("writeRecords writes <root>/<project>/raw/<date>/<session>.json", () => {
     normalizePath(path.join(root, "p1", "raw", "2026-12-01", "abc.json")),
   );
   assert.equal(JSON.parse(fs.readFileSync(paths[0], "utf8")).sessionId, "abc");
+});
+
+test("writeRecords names a resumed segment <session>-<part>.json", () => {
+  const root = tmp();
+  const [file] = writeRecords(root, [{ v: 1, project: "p1", sessionId: "abc", repos: [] }], "2026-12-03", {
+    part: "20261203T020000000Z",
+  });
+  assert.equal(path.basename(file), "abc-20261203T020000000Z.json");
+});
+
+test("hasWork is false for a record with no prompts, files, commits or milestones", () => {
+  const empty = { prompts: [], repos: [{ files: [], commits: [], milestones: [] }] };
+  assert.equal(hasWork([empty]), false);
+  assert.equal(hasWork([{ ...empty, prompts: ["x"] }]), true);
+  assert.equal(hasWork([{ prompts: [], repos: [{ files: [], commits: [{ hash: "a" }], milestones: [] }] }]), true);
+  assert.equal(hasWork([{ prompts: [], repos: [{ files: [], commits: [], milestones: [{ kind: "push" }] }] }]), true);
 });

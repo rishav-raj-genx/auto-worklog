@@ -101,6 +101,34 @@ test("empty transcript gives empty defaults", async () => {
   }
 });
 
+test("since: ignores entries at or before the mark and keeps later ones", async () => {
+  const p = await parseTranscript(fixture, { capturePrompts: true, since: "2026-12-01T09:10:00.000Z" });
+  assert.deepEqual(p.prompts, []);
+  assert.deepEqual(p.editedFiles, ["/work/demo/test/login.test.js", "/work/demo/src/login.js"]);
+  assert.deepEqual(p.bashCommands, ['gh pr create --title "Fix login" --body done']);
+  assert.deepEqual(p.prLinks, [{ number: 6, url: "https://github.com/owner/repo/pull/6", repo: "owner/repo" }]);
+  assert.equal(p.start, "2026-12-01T09:15:00.000Z");
+  assert.equal(p.end, "2026-12-01T09:20:00.000Z");
+  assert.equal(p.title, "Fix login bug and add test", "latest title is kept");
+  assert.equal(p.cwd, "/work/demo", "cwd still comes from the first entry that has one");
+});
+
+test("since at the last entry gives nothing new, and untimestamped pr-links before new entries are dropped", async () => {
+  const p = await parseTranscript(fixture, { capturePrompts: true, since: "2026-12-01T09:20:00.000Z" });
+  assert.equal(p.start, "");
+  assert.equal(p.end, "");
+  assert.deepEqual(p.prompts, []);
+  assert.deepEqual(p.editedFiles, []);
+  assert.deepEqual(p.bashCommands, []);
+  assert.deepEqual(p.prLinks, []);
+});
+
+test("an unparseable since is ignored", async () => {
+  const p = await parseTranscript(fixture, { capturePrompts: true, since: "not a date" });
+  assert.equal(p.start, "2026-12-01T09:00:00.000Z");
+  assert.equal(p.prompts.length, 2);
+});
+
 test("parses a synthetic 50 MB transcript in under 2000 ms", { timeout: 20000 }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "worklog-"));
   const file = path.join(dir, "big.jsonl");
