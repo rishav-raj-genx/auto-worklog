@@ -7,7 +7,7 @@ import { spawnSync, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { startText, clampLines, GUIDANCE } from "../skills/worklog/lib/index.mjs";
 import { loadConfig } from "../skills/worklog/lib/config.mjs";
-import { localDate } from "../skills/worklog/lib/paths.mjs";
+import { localDate, slugProject } from "../skills/worklog/lib/paths.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const script = path.join(here, "..", "skills", "worklog", "scripts", "session-start.mjs");
@@ -109,7 +109,8 @@ test("script prints hook JSON inside a repo with history", () => {
   execFileSync("git", ["init", "-q"], { cwd: dir, stdio: "ignore" });
   const name = path.basename(dir);
   const today = localDate(new Date());
-  write(path.join(root, name, "index.md"), `- ${today} · did a thing · ${name}\n`);
+  // The plugin files a repo under its slugged (lower-case) project name; case matters on Linux.
+  write(path.join(root, slugProject(name), "index.md"), `- ${today} · did a thing · ${name}\n`);
   const r = spawnSync("node", [script], {
     input: JSON.stringify({ cwd: dir }),
     env: { ...process.env, CLAUDE_WORKLOG_DIR: root },
