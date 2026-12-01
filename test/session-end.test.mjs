@@ -95,3 +95,24 @@ test("session-end survives garbage stdin", () => {
   assert.equal(r.status, 0);
   assert.ok(fs.existsSync(path.join(root, "errors.log")));
 });
+
+test("session-end records a session outside any repo that cd's into one", () => {
+  const outside = tmp();
+  const repo = makeRepo();
+  const root = tmp();
+  const fwd = (p) => p.split(String.fromCharCode(92)).join("/");
+  const lines = [
+    { type: "user", origin: { kind: "human" }, message: { content: "push it" }, timestamp: "2026-12-01T09:00:00.000Z", cwd: fwd(outside) },
+    { type: "assistant", message: { content: [{ type: "tool_use", name: "Bash", input: { command: `cd "${fwd(repo)}" && git push` } }] }, timestamp: "2026-12-01T09:05:00.000Z" },
+  ];
+  const transcript = path.join(tmp(), "t.jsonl");
+  fs.writeFileSync(transcript, lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
+  const r = run({ session_id: "cd-1", transcript_path: transcript, cwd: outside }, root);
+  assert.equal(r.status, 0, r.stderr);
+  const files = listJson(root);
+  assert.equal(files.length, 1);
+  const rec = JSON.parse(fs.readFileSync(files[0], "utf8"));
+  assert.equal(rec.repos.length, 1);
+  assert.deepEqual(rec.repos[0].files, []);
+  assert.ok(rec.repos[0].milestones.some((m) => m.kind === "push" && m.text === "git push"));
+});
