@@ -1,14 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { worklogRoot } from "../lib/paths.mjs";
-import { loadConfig } from "../lib/config.mjs";
-import { findRepoRoot, repoInfo } from "../lib/repo.mjs";
-import { startText } from "../lib/index.mjs";
+import os from "node:os";
 
 function readStdin() {
   return new Promise((resolve) => {
     let data = "";
-    const timer = setTimeout(() => resolve(""), 1000);
+    const timer = setTimeout(() => {
+      process.stdin.destroy();
+      resolve("");
+    }, 1000);
+    timer.unref();
     const done = (v) => {
       clearTimeout(timer);
       resolve(v);
@@ -28,8 +29,13 @@ function logError(root, err) {
   } catch {}
 }
 
-const root = worklogRoot();
+let root = process.env.CLAUDE_WORKLOG_DIR || path.join(os.homedir(), ".claude-worklog");
 try {
+  const { worklogRoot } = await import("../lib/paths.mjs");
+  root = worklogRoot();
+  const { loadConfig } = await import("../lib/config.mjs");
+  const { findRepoRoot, repoInfo } = await import("../lib/repo.mjs");
+  const { startText } = await import("../lib/index.mjs");
   const raw = await readStdin();
   const input = raw.trim() ? JSON.parse(raw) : {};
   const repoRoot = input.cwd ? findRepoRoot(input.cwd) : null;
@@ -47,4 +53,4 @@ try {
 } catch (err) {
   logError(root, err);
 }
-process.exit(0);
+process.exitCode = 0;

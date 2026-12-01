@@ -4,6 +4,7 @@ import { projectFor } from "./config.mjs";
 import { projectDir } from "./paths.mjs";
 
 const MAX_LINES = 12;
+const one = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 const MAX_INDEX = 6;
 const MAX_OPEN = 3;
 export const GUIDANCE =
@@ -33,6 +34,7 @@ function indexLines(dir, repoName) {
     .filter((l) => l.startsWith("- "))
     .slice(0, MAX_INDEX)
     .map((line) => {
+      line = one(line);
       const parts = line.split(" · ");
       if (parts.length < 2) return line;
       const last = parts.length - 1;
@@ -79,11 +81,12 @@ function unorganised(dir) {
 }
 
 function rawLine({ rec, date, stamp }) {
-  const title = String(rec.title || rec.prompts?.[0] || "(untitled)").replace(/\s+/g, " ");
+  const title = one(rec.title || (Array.isArray(rec.prompts) ? rec.prompts[0] : "") || "(untitled)");
   const short = Array.from(title).slice(0, 80).join("");
-  const names = (rec.repos ?? []).map((r) => r.name).filter(Boolean).join(", ");
+  const repos = Array.isArray(rec.repos) ? rec.repos : [];
+  const names = repos.map((r) => one(r?.name)).filter(Boolean).join(", ");
   const time = stamp ? hhmm(stamp) : null;
-  return `- (unorganised) ${date}${time ? ` ${time}` : ""} · ${short} · ${names}`;
+  return `- (unorganised) ${one(date)}${time ? ` ${time}` : ""} · ${short} · ${names}`;
 }
 
 function openLine(dir) {
@@ -104,7 +107,7 @@ function openLine(dir) {
     }
     if (inside && line.startsWith("- ")) items.push(line.slice(2).trim());
   }
-  const picked = items.filter(Boolean).slice(0, MAX_OPEN);
+  const picked = items.map(one).filter(Boolean).slice(0, MAX_OPEN);
   if (!picked.length) return null;
   return `Open at end of ${newest.slice(0, -3)}: ${picked.join("; ")}`;
 }

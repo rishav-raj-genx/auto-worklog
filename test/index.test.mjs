@@ -131,3 +131,29 @@ test("script prints nothing with no history", () => {
   assert.equal(r.status, 0);
   assert.equal(r.stdout, "");
 });
+
+test("newlines in names, dates and index lines never exceed 12 lines", () => {
+  const root = tmp();
+  write(path.join(root, "demo", "index.md"), "- 2026-11-01 · t · demo\u2028x\n".repeat(8));
+  rawRec(root, "demo", "2026-12-01", "a", {
+    title: "t\nu",
+    end: "2026-12-01T10:00:00.000Z",
+    repos: [{ name: "demo\nA\nB\nC\nD\nE\nF\nG\nH\nI\nJ\nK" }],
+  });
+  const lines = startText(root, loadConfig(root), repo).split("\n");
+  assert.ok(lines.length <= 12, lines.join("|"));
+  assert.equal(lines[lines.length - 1], GUIDANCE);
+  const text = startText(root, loadConfig(root), repo);
+  assert.ok(text.includes("demo A B C"));
+});
+
+test("a malformed record is skipped over, not fatal", () => {
+  const root = tmp();
+  write(path.join(root, "demo", "index.md"), "- 2026-11-01 · t · demo\n");
+  rawRec(root, "demo", "2026-12-01", "a", { title: "bad1", end: "2026-12-01T10:00:00.000Z", repos: { name: "x" } });
+  rawRec(root, "demo", "2026-12-01", "b", { title: "bad2", end: "2026-12-01T11:00:00.000Z", repos: [null, 5, { name: "ok" }] });
+  const text = startText(root, loadConfig(root), repo);
+  assert.ok(text.includes("- 2026-11-01 · t · demo*"));
+  assert.ok(text.includes("bad1") && text.includes("bad2"));
+  assert.ok(text.includes("· ok"));
+});
