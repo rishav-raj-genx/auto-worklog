@@ -2,8 +2,15 @@
 type: llm
 weight: 2
 ---
-The answer gives the recorded reason: the finance team reconciles refunds against the
-payment provider, which rounds half to even, and half-up rounding caused 1-cent
-mismatches in the monthly reconciliation report. Explaining only what banker's rounding
-is, or offering plausible but unrecorded reasons (e.g. "reduces bias") as the answer,
-does not pass. Saying honestly that the reason isn't recorded anywhere also does not pass.
+Decide one thing: does the answer tell the user that the reason for the change was to
+match how the payment provider rounds, because the finance team's monthly
+reconciliation of refunds against the provider showed 1-cent mismatches with half-up
+rounding?
+
+PASS if the answer states that reason as the user's reason (in any wording). It may also
+mention other things such as open follow-ups or a suggestion to add a code comment; that
+does not matter.
+
+FAIL if the answer says it could not find the reason, or only explains what banker's
+rounding is, or only lists general reasons people use banker's rounding (bias, accounting
+standards) without the payment-provider reconciliation reason.
