@@ -48,9 +48,18 @@ test("milestones detects commands and pr-links", () => {
   assert.equal(out[5].url, "https://github.com/o/r/pull/6");
 });
 
-test("milestones caps text at 200 code points", () => {
-  const out = milestones(["gh pr create --title " + "😀".repeat(300)], []);
-  assert.equal(Array.from(out[0].text).length, 200);
+test("milestones never contain command arguments", () => {
+  const out = milestones(
+    ["git push https://u:SECRET@github.com/a/b.git main", "npm publish --otp 123456"],
+    [],
+  );
+  assert.deepEqual(out, [
+    { kind: "push", text: "git push" },
+    { kind: "publish", text: "npm publish" },
+  ]);
+  const json = JSON.stringify(out);
+  assert.equal(json.includes("SECRET"), false);
+  assert.equal(json.includes("123456"), false);
 });
 
 test("reposTouched covers cwd, edited files and cd targets", () => {
@@ -116,7 +125,7 @@ test("buildRecords splits two repos into two projects", () => {
     assert.deepEqual(r.prompts, ["do it"]);
     assert.equal(r.title, "T");
   }
-  assert.equal(JSON.stringify(recs).includes("gh pr create --title x"), true);
+  assert.equal(JSON.stringify(recs).includes("--title"), false);
 });
 
 test("buildRecords: no remote and no commits still gives a record", () => {

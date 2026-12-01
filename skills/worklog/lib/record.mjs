@@ -4,9 +4,6 @@ import { findRepoRoot, repoInfo, commitsBetween, normalizePath } from "./repo.mj
 import { projectFor } from "./config.mjs";
 import { rawDir, localDate } from "./paths.mjs";
 
-const TEXT_CAP = 200;
-const cap = (s) => Array.from(s).slice(0, TEXT_CAP).join("");
-
 const KINDS = [
   ["pr-create", /\bgh\s+pr\s+create\b/],
   ["pr-merge", /\bgh\s+pr\s+merge\b/],
@@ -52,12 +49,11 @@ export function milestones(commands, prLinks) {
     for (const [kind, re] of KINDS) {
       const m = re.exec(cmd);
       if (!m) continue;
-      const text = cmd.slice(m.index).split("\n")[0].trim();
-      out.push({ kind, text: cap(text) });
+      out.push({ kind, text: m[0].replace(/\s+/g, " ") });
     }
   }
   for (const l of prLinks ?? []) {
-    out.push({ kind: "pr", text: cap(`PR #${l.number}`), url: l.url });
+    out.push({ kind: "pr", text: `PR #${l.number}`, url: l.url });
   }
   return out;
 }
