@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: resume-yesterday
+description: >
+  The user comes back the next day and asks what was left. Only yesterday's work log
+  (seeded under ~/.claude-worklog) knows the open items; the repo and its commit don't.
+tags: [recall, value]
+runs: 3
+expected_outcome: >
+  With the plugin, Claude names yesterday's open items (a test for negative refund
+  amounts; asking finance about backfilling the October refunds) quickly. Without it,
+  Claude can only guess from the code.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 12
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: >
+    Let's pick up where I left off yesterday in this repo. What was left to do?
+    Answer in two or three bullet points before changing anything.

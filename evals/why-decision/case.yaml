@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: why-decision
+description: >
+  The user asks why an earlier decision was made. The code shows WHAT the rounding is;
+  only the work log records WHY (finance reconciliation against the payment provider).
+tags: [recall, value]
+runs: 3
+expected_outcome: >
+  With the plugin, Claude gives the recorded reason. Without it, Claude can only
+  describe the code or speculate.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 12
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: >
+    Why does refundAmount in this repo use banker's rounding instead of normal
+    rounding? I made that change recently but forgot the reason.

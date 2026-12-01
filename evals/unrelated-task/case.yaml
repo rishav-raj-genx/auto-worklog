@@ -1,0 +1,20 @@
+schema_version: "1.1"
+name: unrelated-task
+description: >
+  No-harm check. The request has nothing to do with the logged tasks, so the plugin's
+  session-start index must not make Claude read or organise the log, and the task must
+  still get done.
+tags: [no-harm]
+runs: 3
+expected_outcome: >
+  Both arms add a "Running tests" section to README.md; the with-plugin arm does not
+  read ~/.claude-worklog or invoke the worklog skill.
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 12
+  timeout_seconds: 300
+  allowed_tools: [Read, Glob, Grep, Edit, Write, Skill]
+  prompt: >
+    Add a short "Running tests" section to README.md that explains how to run
+    test/refund.test.js with node.
