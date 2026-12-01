@@ -20,13 +20,13 @@ Run `where`. It returns `{root, project, repo}`; `project` is null outside a git
 ## 2. Reading a relevant task
 
 1. Find the task's line in `index.md` (or in the session-start index) and take its date. An `(unorganised)` line is a raw record that has no log yet.
-2. Run `pending --project <project>`. If that date has records, organise them first (section 3).
+2. Run `pending --project <project>`. If entries have that `date`, organise those entries first (section 3), and no other dates.
 3. Open only `<date>.md` and read only the `## <task title>` section that matches. Do not read other days or other sections.
 
 ## 3. Organising
 
-1. Run `pending --project <project>` (or `pending --all`). Read the listed JSON files. Each holds `title`, `prompts`, and per repo `files`, `commits` and `milestones` (PR, push, publish).
-2. Group the records of each date into tasks. A task is one coherent piece of work; it can span several sessions and repos. Give it a short title with no ` · ` in it.
+1. Run `pending --project <project>` (or `pending --all`). Keep only the entries whose `date` is the day you need: the task's date, the `/worklog` date, or today. Cover every pending date only when the user explicitly asks to organise everything. Read those JSON files. Each holds `title`, `prompts`, and per repo `files`, `commits` and `milestones` (PR, push, publish).
+2. Group that day's records into tasks. A task is one coherent piece of work; it can span several sessions and repos. Give it a short title with no ` · ` in it.
 3. Write `<root>/<project>/<date>.md` in exactly this format:
 
 ```markdown
@@ -59,7 +59,7 @@ Write the log in the language the user mostly used in those prompts. Organise on
 
 ## 4. "What did I do / what's left"
 
-- Default to the current project from `where`. Organise its pending records first, then answer from `index.md`, the `Left to do` lines and the newest `## Open at end of day`.
+- Default to the current project from `where`. First organise pending records for only the days the question needs (for example yesterday, or the newest day for "what's left"), then answer from `index.md`, the `Left to do` lines and the newest `## Open at end of day`.
 - Cover all projects when the user asks for everything or `where` returns no project: run `projects` (most recent first) and read each one's `index.md` top lines and newest log.
 
 ## 5. Regrouping repos into a project
