@@ -26,8 +26,10 @@ Every case starts from the same world, built by its `scaffold.sh`:
 From the repository root (the scaffold scripts only run with `--scaffold`):
 
 ```sh
-claude plugin eval . --scaffold --trust-plugin
+claude plugin eval . --scaffold --trust-plugin --allow-tools Edit Write
 ```
+
+`--allow-tools Edit Write` is needed for `unrelated-task`, which edits README.md. File-editing tools must be granted on the command line even when a case lists them.
 
 - **A quick single pass:** add `--runs 1`.
 - **One case only:** add `--case resume-yesterday`.
