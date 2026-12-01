@@ -12,7 +12,7 @@ export function localDate(d) {
 
 export const projectDir = (root, project) => path.join(root, project);
 export const rawDir = (root, project, date) => path.join(root, project, "raw", date);
-export const doneDir = (root, project) => path.join(root, project, "done");
+export const doneDir = (root, project) => path.join(root, project, "raw", ".done");
 
 export function slugProject(name) {
   const slug = String(name ?? "")

@@ -1,0 +1,176 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import {
+  reposTouched,
+  milestones,
+  buildRecords,
+  writeRecords,
+} from "../skills/worklog/lib/record.mjs";
+import { normalizePath } from "../skills/worklog/lib/repo.mjs";
+
+function tmp() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), "worklog-"));
+}
+function git(cwd, ...args) {
+  return execFileSync(
+    "git",
+    ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...args],
+    { cwd, stdio: ["ignore", "pipe", "ignore"] },
+  );
+}
+function makeRepo(remote) {
+  const repo = fs.realpathSync(tmp());
+  git(repo, "init", "-q");
+  if (remote) git(repo, "remote", "add", "origin", remote);
+  return repo;
+}
+
+test("milestones detects commands and pr-links", () => {
+  const out = milestones(
+    [
+      "gh pr create --title x",
+      "npm test && git push origin main",
+      "gh pr merge 5 --squash",
+      "npm publish",
+      "gh issue create -t y",
+      "ls -la",
+    ],
+    [{ number: 6, url: "https://github.com/o/r/pull/6", repo: "o/r" }],
+  );
+  assert.deepEqual(
+    out.map((m) => m.kind),
+    ["pr-create", "push", "pr-merge", "publish", "issue-create", "pr"],
+  );
+  assert.equal(out[5].url, "https://github.com/o/r/pull/6");
+});
+
+test("milestones caps text at 200 code points", () => {
+  const out = milestones(["gh pr create --title " + "😀".repeat(300)], []);
+  assert.equal(Array.from(out[0].text).length, 200);
+});
+
+test("reposTouched covers cwd, edited files and cd targets", () => {
+  const a = makeRepo();
+  const b = makeRepo();
+  const c = makeRepo();
+  fs.mkdirSync(path.join(b, "my dir"));
+  const parsed = {
+    cwd: a,
+    editedFiles: [path.join(b, "x.js")],
+    bashCommands: [`cd "${path.join(c)}" && ls`, "cd . ; ls"],
+    prLinks: [],
+  };
+  const roots = reposTouched(parsed).map(normalizePath).sort();
+  assert.deepEqual(roots, [a, b, c].map(normalizePath).sort());
+});
+
+test("reposTouched resolves relative cd and quoted paths with spaces", () => {
+  const a = makeRepo();
+  const sub = path.join(a, "my dir");
+  fs.mkdirSync(sub);
+  const parsed = { cwd: sub, editedFiles: [], bashCommands: ['cd "../my dir" && ls'], prLinks: [] };
+  assert.deepEqual(reposTouched(parsed).map(normalizePath), [normalizePath(a)]);
+});
+
+test("reposTouched is empty outside repos", () => {
+  const out = tmp();
+  assert.deepEqual(reposTouched({ cwd: out, editedFiles: [], bashCommands: [], prLinks: [] }), []);
+});
+
+test("buildRecords splits two repos into two projects", () => {
+  const a = makeRepo("git@github.com:Own/alpha.git");
+  const b = makeRepo("git@github.com:Own/beta.git");
+  const cfg = {
+    version: 1,
+    capturePrompts: true,
+    projects: { "github.com/own/alpha": "p1", "github.com/own/beta": "p2" },
+  };
+  const parsed = {
+    title: "T",
+    start: "2026-12-01T09:00:00.000Z",
+    end: "2026-12-01T10:00:00.000Z",
+    cwd: a,
+    prompts: ["do it"],
+    editedFiles: [path.join(a, "src", "a.js"), path.join(b, "lib", "b.js")],
+    bashCommands: [`cd ${b} && gh pr create --title x`],
+    prLinks: [{ number: 3, url: "https://github.com/own/beta/pull/3", repo: "Own/Beta" }],
+  };
+  const recs = buildRecords(parsed, "sess1", cfg, "2026-12-01T10:00:00.000Z");
+  assert.equal(recs.length, 2);
+  const r1 = recs.find((r) => r.project === "p1");
+  const r2 = recs.find((r) => r.project === "p2");
+  assert.deepEqual(r1.repos[0].files, ["src/a.js"]);
+  assert.deepEqual(r2.repos[0].files, ["lib/b.js"]);
+  assert.deepEqual(r1.repos[0].milestones, []);
+  assert.deepEqual(
+    r2.repos[0].milestones.map((m) => m.kind),
+    ["pr-create", "pr"],
+  );
+  for (const r of recs) {
+    assert.equal(r.sessionId, "sess1");
+    assert.equal(r.v, 1);
+    assert.deepEqual(r.prompts, ["do it"]);
+    assert.equal(r.title, "T");
+  }
+  assert.equal(JSON.stringify(recs).includes("gh pr create --title x"), true);
+});
+
+test("buildRecords: no remote and no commits still gives a record", () => {
+  const a = makeRepo();
+  const parsed = {
+    title: "",
+    start: "2026-12-01T09:00:00.000Z",
+    end: "2026-12-01T10:00:00.000Z",
+    cwd: a,
+    prompts: [],
+    editedFiles: [],
+    bashCommands: [],
+    prLinks: [],
+  };
+  const recs = buildRecords(parsed, "s", { version: 1, capturePrompts: true, projects: {} }, "x");
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].repos[0].commits.length, 0);
+  assert.equal(recs[0].project, path.basename(a).toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, ""));
+});
+
+test("buildRecords dedupes pr-links by url and honours capturePrompts false", () => {
+  const a = makeRepo();
+  const link = { number: 1, url: "https://github.com/o/r/pull/1", repo: "o/r" };
+  const parsed = {
+    title: "",
+    start: null,
+    end: null,
+    cwd: a,
+    prompts: ["secret"],
+    editedFiles: [],
+    bashCommands: [],
+    prLinks: [link, link],
+  };
+  const [rec] = buildRecords(
+    parsed,
+    "s",
+    { version: 1, capturePrompts: false, projects: {} },
+    "2026-12-01T00:00:00.000Z",
+  );
+  assert.deepEqual(rec.prompts, []);
+  assert.equal(rec.repos[0].milestones.filter((m) => m.kind === "pr").length, 1);
+});
+
+test("writeRecords writes <root>/<project>/raw/<date>/<session>.json", () => {
+  const root = tmp();
+  const paths = writeRecords(
+    root,
+    [{ v: 1, project: "p1", sessionId: "abc", repos: [] }],
+    "2026-12-01",
+  );
+  assert.equal(paths.length, 1);
+  assert.equal(
+    normalizePath(paths[0]),
+    normalizePath(path.join(root, "p1", "raw", "2026-12-01", "abc.json")),
+  );
+  assert.equal(JSON.parse(fs.readFileSync(paths[0], "utf8")).sessionId, "abc");
+});

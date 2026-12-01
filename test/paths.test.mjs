@@ -27,5 +27,5 @@ test("slugProject normalises names", () => {
 test("directory helpers nest under root/project", () => {
   assert.equal(projectDir("/r", "p"), path.join("/r", "p"));
   assert.equal(rawDir("/r", "p", "2026-11-30"), path.join("/r", "p", "raw", "2026-11-30"));
-  assert.equal(doneDir("/r", "p"), path.join("/r", "p", "done"));
+  assert.equal(doneDir("/r", "p"), path.join("/r", "p", "raw", ".done"));
 });
