@@ -1,10 +1,10 @@
 # auto-worklog
 
-A Claude Code plugin that documents your work automatically. Every session leaves a local record behind, the records are organised into one log per project per day (grouped by task and by repo), and when you start a new session in a git repo you get a short index of recent work. Claude opens a full log entry only if your request continues one of those tasks, so unrelated work never pays a context cost. Everything stays on your machine.
+A Claude Code plugin that documents your work automatically. Every session leaves a local record behind, the records are organised into one log per project per day (grouped by task and by repo), and when you start a new session in a git repo you get a short index of recent work. Claude opens a full log entry only if your request continues one of those tasks, so no logs are read for unrelated work, and the index is at most 12 lines. The plugin itself makes no network calls and keeps everything in local files. Note that the session-start index lines, and any log content Claude reads, become part of your conversation with Claude, as any file Claude reads does.
 
 ## How it works
 
-1. **Record (automatic).** When a session ends, a `SessionEnd` hook reads the session transcript file and writes one small JSON record under `~/.claude-worklog`. No model is involved.
+1. **Record (automatic).** When a session ends, a `SessionEnd` hook reads the session transcript file and writes one small JSON record per project under `~/.claude-worklog`. No model is involved.
 2. **Index (automatic).** When a session starts inside a git repo, a `SessionStart` hook prints at most 12 lines about the current project. It prints nothing outside a git repo or when there is no history. Example:
 
    ```
@@ -40,11 +40,19 @@ A repo is identified by its normalised `origin` URL (or its path when it has no 
 This plugin reads your session data, so here is exactly what it does.
 
 - The `SessionEnd` hook **reads the session transcript file** (streamed line by line).
-- It stores: the first line of each of your prompts (up to 200 characters, at most 30 per session); the files edited or written by Claude's tools; the commits made during the session (read with local `git`); and milestone commands (`gh pr create`, `gh pr merge`, `git push`, `npm publish`, `gh issue create`). For commands, only the command name is stored, never its arguments.
+- It stores:
+  - the session start and end times;
+  - the session title (an AI-generated summary of the session; not stored with the opt-out below);
+  - the first line of each of your prompts (up to 200 characters, at most 30 per session; not stored with the opt-out below);
+  - for each repo: the origin URL as its id, the repo name, the local path and the branch;
+  - the files edited or written by Claude's tools, as repo-relative paths;
+  - the commits made during the session, with short hash and subject (read with local `git`);
+  - milestone command names only (`gh pr create`, `gh pr merge`, `git push`, `npm publish`, `gh issue create`), never their arguments;
+  - PR numbers and URLs.
 - It records other repos the session touched, split per project.
-- Everything is written locally under `~/.claude-worklog`. There are no network calls and no telemetry. The only programs it runs are `git`.
-- Opt out of prompt capture by setting `"capturePrompts": false` in `~/.claude-worklog/config.json`. Records then keep only files, commits and commands.
-- Retention: organised raw records (`raw/.done/`) are deleted after 30 days. Unorganised records and the organised logs are kept until you delete them.
+- Everything is written locally under `~/.claude-worklog`. The plugin makes no network calls and sends no telemetry. The only programs it runs are `git`. However, the session-start index lines, and any log content Claude reads, become part of your conversation with Claude, as any file Claude reads does.
+- Opt out of prompt capture by setting `"capturePrompts": false` in `~/.claude-worklog/config.json`. With the opt-out, no prompt text or session title is stored; records keep files, commits, PR links and command names.
+- Retention: organised raw records (`raw/.done/`) are deleted 30 days after the session. Unorganised records and the organised logs are kept until you delete them.
 
 ## Configuration
 
@@ -60,7 +68,9 @@ Layout:
 └─ <project>/
    ├─ index.md                  one line per task, newest first
    ├─ 2026-11-30.md             organised log for that day
-   └─ raw/2026-11-30/<id>.json  raw records not yet organised
+   └─ raw/
+      ├─ 2026-11-30/<id>.json   raw records not yet organised
+      └─ .done/2026-11-29/      organised raw records (deleted after 30 days)
 ```
 
 ## Uninstall

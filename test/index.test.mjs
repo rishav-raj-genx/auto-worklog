@@ -168,3 +168,11 @@ test("clampLines yields exactly 12 lines with guidance last", () => {
   assert.equal(lines[11], GUIDANCE);
   assert.equal(lines.filter((l) => l === GUIDANCE).length, 1);
 });
+
+test("an unorganised record with no title and no prompts shows (no title)", () => {
+  const root = tmp();
+  const end = "2026-12-01T10:15:00.000Z";
+  rawRec(root, "demo", "2026-12-01", "z", { title: "", prompts: [], start: end, end, repos: [{ name: "demo" }] });
+  const lines = startText(root, loadConfig(root), repo).split("\n");
+  assert.equal(lines[1], `- (unorganised) 2026-12-01 ${hhmm(end)} · (no title) · demo`);
+});

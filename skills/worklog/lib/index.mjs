@@ -81,7 +81,7 @@ function unorganised(dir) {
 }
 
 function rawLine({ rec, date, stamp }) {
-  const title = one(rec.title || (Array.isArray(rec.prompts) ? rec.prompts[0] : "") || "(untitled)");
+  const title = one(rec.title || (Array.isArray(rec.prompts) ? rec.prompts[0] : "") || "(no title)");
   const short = Array.from(title).slice(0, 80).join("");
   const repos = Array.isArray(rec.repos) ? rec.repos : [];
   const names = repos.map((r) => one(r?.name)).filter(Boolean).join(", ");

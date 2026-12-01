@@ -125,7 +125,7 @@ export function buildRecords(parsed, sessionId, cfg, nowIso, opts = {}) {
         v: 1,
         project,
         sessionId,
-        title: parsed.title ?? "",
+        title: capturePrompts ? (parsed.title ?? "") : "",
         start: parsed.start ?? null,
         end: parsed.end ?? null,
         prompts: capturePrompts ? (parsed.prompts ?? []) : [],

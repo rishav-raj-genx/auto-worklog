@@ -150,7 +150,7 @@ test("buildRecords dedupes pr-links by url and honours capturePrompts false", ()
   const a = makeRepo();
   const link = { number: 1, url: "https://github.com/o/r/pull/1", repo: "o/r" };
   const parsed = {
-    title: "",
+    title: "Secret summary",
     start: null,
     end: null,
     cwd: a,
@@ -166,6 +166,7 @@ test("buildRecords dedupes pr-links by url and honours capturePrompts false", ()
     "2026-12-01T00:00:00.000Z",
   );
   assert.deepEqual(rec.prompts, []);
+  assert.equal(rec.title, "");
   assert.equal(rec.repos[0].milestones.filter((m) => m.kind === "pr").length, 1);
 });
 
